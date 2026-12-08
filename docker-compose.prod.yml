@@ -39,7 +39,7 @@ services:
     working_dir: /app
     build:
       context: .
-      dockerfile: ./apps/web/Dockerfile
+      dockerfile: ./apps/web/Dockerfile.prod
     depends_on:
       - api
     environment:
@@ -56,7 +56,7 @@ services:
     working_dir: /app
     build:
       context: .
-      dockerfile: ./apps/divi-docs/Dockerfile
+      dockerfile: ./apps/divi-docs/Dockerfile.prod
     depends_on:
       - web
     environment:
@@ -94,22 +94,6 @@ services:
     volumes:
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/www/certbot
-
-  diun:
-    container_name: divi_diun
-    image: crazymax/diun:latest
-    restart: always
-    command: serve
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      - TZ=America/Detroit
-      - LOG_LEVEL=info
-      - LOG_JSON=false
-      - DIUN_PROVIDERS_DOCKER=true
-      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
-      - DIUN_WATCH_SCHEDULE=0 * * * *
-      - DIUN_NOTIF_DISCORD_WEBHOOKURL=${NOTIFICATION_WEBHOOK}
 
 volumes:
   postgres_data_v1:

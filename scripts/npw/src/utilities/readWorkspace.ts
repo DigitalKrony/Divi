@@ -3,35 +3,25 @@
  */
 
 import { cwd } from "node:process";
-import { readFileSync, existsSync } from "node:fs";
-import { join, resolve, parse } from "node:path";
+import { parse } from "node:path";
 
-import { workspacePackage, workspaceDir } from "@df/utilities/_node.js";
+import { getWorkspacePackageMetadata } from "@df/utilities/_node.js";
 import type { PackageJson } from "@df/utilities/_node.js";
 
 import type { WorkspacePackageDependencies } from "./readWorkspace.types.js";
 
 export const getWorkspacePackages = () => {
-  const _root: string | null = workspaceDir(cwd());
-  const _rootPackage = workspacePackage(cwd());
-  const { workspaces } = _rootPackage!;
-  const _spaces: { [key: string]: PackageJson } = {};
+  const workspacePackages = getWorkspacePackageMetadata(cwd());
 
-  if (!workspaces) return null;
+  if (!workspacePackages) return null;
 
-  for (const _ws of workspaces as string[]) {
-    const _space_root = resolve(_root!, _ws);
-    const _space_package_uri = join(_space_root, "package.json");
-    const _space_meta = parse(_space_root);
-
-    if (!existsSync(_space_package_uri)) continue;
-
-    const _space_package = JSON.parse(readFileSync(_space_package_uri, "utf8"));
-
-    _spaces[_space_meta.base] = _space_package;
-  }
-
-  return _spaces;
+  return workspacePackages.reduce<Record<string, PackageJson>>(
+    (packages, { path, manifest }) => {
+      packages[parse(path).base] = manifest;
+      return packages;
+    },
+    {}
+  );
 };
 
 export const getWorkspacePackageWeb = (

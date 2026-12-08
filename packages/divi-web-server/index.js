@@ -1,20 +1,39 @@
-import path from 'node:path';
-import fs from 'node:fs';
+/*!
+ * Copyright (C) Design:Funedikly. All rights reserved.
+ */
+
+import { parseArgs } from 'node:util';
+import { join, resolve } from 'node:path';
 
 import express from 'express';
+import { findWorkspacePackage } from '@df/utilities/_node.js';
 
-const _root = path.join(process.env.INIT_CWD ?? process.cwd());
-const __dirname = path.join(_root, `apps`, `web`);
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.use(express.static(path.join(__dirname, 'dist')));
-
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+const { values } = parseArgs({
+  options: {
+    workspace: { type: 'string', short: 'w' },
+    port: { type: 'string', short: 'p' },
+  },
 });
 
-app.listen(PORT, () => {
-  console.log(`Frontend production server running on port ${PORT}`);
+const workspaceName = values.workspace ?? '@divi/web';
+const workspace = findWorkspacePackage(workspaceName);
+const __dirname = resolve(workspace.path);
+
+const app = express();
+const port = Number(values.port ?? process.env.PORT ?? 3000);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new RangeError(
+    `Invalid port "${values.port ?? process.env.PORT}". Expected an integer from 1 to 65535.`
+  );
+}
+
+app.use(express.static(join(__dirname, 'dist')));
+
+app.get('*', (req, res) => {
+  res.sendFile(join(__dirname, 'dist', 'index.html'));
+});
+
+app.listen(port, () => {
+  console.log(`Frontend production server running on port ${port}`);
 });

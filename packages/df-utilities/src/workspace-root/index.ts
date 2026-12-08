@@ -5,6 +5,7 @@
 import { cwd } from "node:process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, parse, resolve } from "node:path";
+import { globSync } from "glob";
 
 import type { PackageJson } from "@df/utilities/_node.js";
 
@@ -69,4 +70,75 @@ export const workspacePackage = (_dir: string = cwd()): PackageJson | null => {
     console.error(`Error reading or parsing ${pkgPath}:`, error);
     return null;
   }
+};
+
+export interface WorkspacePackageMetadata {
+  path: string;
+  manifest: PackageJson;
+}
+
+export const getWorkspacePackageMetadata = (
+  _dir: string = cwd()
+): WorkspacePackageMetadata[] | null => {
+  const rootDir = workspaceDir(_dir);
+  const rootPackage = workspacePackage(_dir);
+  const workspaceConfig = rootPackage?.workspaces;
+  const workspacePatterns = Array.isArray(workspaceConfig)
+    ? workspaceConfig
+    : workspaceConfig?.packages;
+
+  if (!rootDir || !workspacePatterns) return null;
+
+  const packageManifestPatterns = workspacePatterns.map((pattern) => {
+    const normalizedPattern = pattern.replace(/\/+$/, "");
+
+    return normalizedPattern.endsWith("package.json")
+      ? normalizedPattern
+      : join(normalizedPattern, "package.json");
+  });
+
+  const packagePaths = new Set(
+    packageManifestPatterns.flatMap((pattern) =>
+      globSync(pattern, { cwd: rootDir, nodir: true })
+    )
+  );
+
+  return [...packagePaths].map((packagePath) => {
+    const manifestPath = resolve(rootDir, packagePath);
+
+    return {
+      path: dirname(manifestPath),
+      manifest: JSON.parse(readFileSync(manifestPath, "utf8")) as PackageJson,
+    };
+  });
+};
+
+export const findWorkspacePackage = (
+  targetInput: string,
+  _dir: string = cwd()
+): WorkspacePackageMetadata & { name: string; version?: string } => {
+  if (!targetInput) {
+    throw new Error("No target workspace specified.");
+  }
+
+  const workspacePackages = getWorkspacePackageMetadata(_dir) ?? [];
+  const match = workspacePackages.find(({ manifest }) => {
+    const name = manifest.name;
+
+    return (
+      name === targetInput ||
+      name?.endsWith(`/${targetInput}`) ||
+      name?.endsWith(`-${targetInput}`)
+    );
+  });
+
+  if (!match?.manifest.name) {
+    throw new Error(`Workspace matching "${targetInput}" could not be found.`);
+  }
+
+  return {
+    ...match,
+    name: match.manifest.name,
+    version: match.manifest.version,
+  };
 };

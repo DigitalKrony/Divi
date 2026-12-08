@@ -1,6 +1,22 @@
 name: divi-dashboard-dev
 
 services:
+  db:
+    container_name: divi_postgres
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_DB_USER}
+      POSTGRES_PASSWORD: ${PG_DB_PASS}
+      POSTGRES_DB: ${PG_DB}
+      ENVIRONMENT: ${ENVIRONMENT:-Development}
+    ports:
+      - '5432:5432'
+    env_file:
+      - .env
+    volumes:
+      - postgres_data_v1:/var/lib/postgresql/data
+
   api:
     container_name: divi_api
     restart: unless-stopped
@@ -21,22 +37,6 @@ services:
     volumes:
       - ./apps/middleware:/app
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-  db:
-    container_name: divi_postgres
-    image: postgres:15
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${PG_DB_USER}
-      POSTGRES_PASSWORD: ${PG_DB_PASS}
-      POSTGRES_DB: ${PG_DB}
-      ENVIRONMENT: ${ENVIRONMENT:-Development}
-    ports:
-      - '5432:5432'
-    env_file:
-      - .env
-    volumes:
-      - postgres_data_v1:/var/lib/postgresql/data
 
   web:
     container_name: divi_web

@@ -6,6 +6,10 @@
   "bin": {
     "web-server": "./index.js"
   },
+  "dependencies": {
+    "@df/utilities": "*",
+    "express": "^4.22.2"
+  },
   "scripts": {
     "start": "node ./index.js"
   }

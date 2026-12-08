@@ -23,6 +23,12 @@ export { reorderJson } from "./reorderJson/index.js";
 export { insertIntoString } from "./insertIntoString/index.js";
 export { pushIndex } from "./pushIndex/index.js";
 export { getNestedObject } from "./getNestedObject/index.js";
-export { workspaceDir, workspacePackage } from "./workspace-root/index.js";
+export {
+  findWorkspacePackage,
+  getWorkspacePackageMetadata,
+  workspaceDir,
+  workspacePackage,
+} from "./workspace-root/index.js";
 
+export type { WorkspacePackageMetadata } from "./workspace-root/index.js";
 export type { PackageJson } from "./workspace-root/workspace.types.js";
